@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rialo Quiz</title>
+
+<style>
+:root{
+  --primary:#6c63ff;
+  --success:#22c55e;
+  --danger:#ef4444;
+  --bg:#020617;
+  --card:#0f172a;
+  --muted:#94a3b8;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  font-family:system-ui,Segoe UI,Roboto;
+  background:radial-gradient(circle at top,#1e293b,#020617);
+  color:#e5e7eb;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.app{
+  width:100%;
+  max-width:850px;
+  background:linear-gradient(180deg,#020617,#020617cc);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+}
+
+.header{
+  padding:24px;
+  border-bottom:1px solid #1e293b;
+  text-align:center;
+}
+.header h1{
+  font-size:28px;
+  font-weight:800;
+}
+.header span{color:var(--primary)}
+.sub{color:var(--muted);margin-top:6px}
+
+.screen{display:none;padding:32px}
+.screen.active{display:block}
+
+.btn{
+  padding:14px 34px;
+  border:none;
+  border-radius:999px;
+  background:linear-gradient(135deg,var(--primary),#8b5cf6);
+  color:white;
+  font-size:16px;
+  font-weight:600;
+  cursor:pointer;
+}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.question{
+  font-size:22px;
+  margin:24px 0;
+}
+
+.options{
+  display:grid;
+  gap:14px;
+}
+
+.option{
+  padding:16px;
+  border-radius:14px;
+  background:#020617;
+  border:1px solid #1e293b;
+  cursor:pointer;
+}
+.option.correct{border-color:var(--success);background:#052e1a}
+.option.wrong{border-color:var(--danger);background:#2a0a0a}
+
+.progress{
+  height:6px;
+  background:#1e293b;
+  border-radius:6px;
+  overflow:hidden;
+  margin:20px 0;
+}
+.progress span{
+  display:block;
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--primary),#8b5cf6);
+}
+
+.feedback{
+  margin-top:18px;
+  font-weight:600;
+}
+
+.result{
+  text-align:center;
+}
+.score{
+  font-size:64px;
+  font-weight:800;
+  margin:20px 0;
+}
+
+.footer{
+  padding:16px;
+  text-align:center;
+  font-size:13px;
+  color:#64748b;
+  border-top:1px solid #1e293b;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<div class="header">
+  <h1>RIALO <span>QUIZ</span></h1>
+  <div class="sub">Fun • Learning • Community</div>
+</div>
+
+<!-- START -->
+<section id="start" class="screen active">
+  <h2>Ready to test your knowledge?</h2>
+  <p style="color:#94a3b8;margin:16px 0">
+    Simple, fun quiz based on Rialo concepts.
+  </p>
+  <button class="btn" onclick="startQuiz()">Start Quiz</button>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="screen">
+  <div>Question <span id="qNo"></span>/<span id="total"></span></div>
+  <div class="progress"><span id="bar"></span></div>
+
+  <div class="question" id="question"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+
+  <div style="margin-top:24px">
+    <button id="next" class="btn" onclick="next()" disabled>Next</button>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen result">
+  <h2>Quiz Complete 🎉</h2>
+  <div class="score" id="score"></div>
+  <div id="remark" style="color:#94a3b8;margin-bottom:24px"></div>
+  <button class="btn" onclick="restart()">Play Again</button>
+</section>
+
+<div class="footer">
+  Fan-made educational project • Not official
+</div>
+
+</div>
+
+<script>
+const DATA = [
+  {
+    q:"What philosophical framework does Rialo adopt to guide protocol integration decisions?",
+    o:["Monolithic architecture","Modularity","Supermodularity","Microservices"],
+    a:2
+  },
+  {
+    q:"In the context of Rialo, supermodularity refers to:",
+    o:[
+      "A system where components function independently",
+      "A system with zero integration overhead",
+      "Integration that creates emergent capabilities beyond the sum of its parts",
+      "Strict separation of execution layers"
+    ],
+    a:2
+  },
+  {
+    q:"According to Rialo’s documentation, supermodularity treats integration as:",
+    o:["An ideological choice","An economic decision","A performance hack","A security risk"],
+    a:1
+  },
+  {
+    q:"Which real-world example illustrates supermodularity?",
+    o:[
+      "Email and calendars",
+      "Photos and texts",
+      "GPS, phone, and payments combined in smartphones",
+      "Cloud storage and databases"
+    ],
+    a:2
+  },
+  {
+    q:"What problem does supermodularity aim to fix?",
+    o:[
+      "Overcentralization only",
+      "Fragmentation and rent extraction",
+      "Single-threaded execution",
+      "Excessive decentralization"
+    ],
+    a:1
+  },
+  {
+    q:"Which instruction set architecture did Rialo choose?",
+    o:["x86","ARM","WebAssembly","RISC-V"],
+    a:3
+  },
+  {
+    q:"Why does Rialo prefer RISC-V?",
+    o:[
+      "It is proprietary",
+      "It restricts developers",
+      "Determinism, metering, and performance",
+      "It is required by regulators"
+    ],
+    a:2
+  },
+  {
+    q:"RISC-V is best described as:",
+    o:[
+      "Closed-source",
+      "Open-source and extensible",
+      "Mobile-only",
+      "Single-vendor controlled"
+    ],
+    a:1
+  },
+  {
+    q:"Which option was NOT evaluated by Rialo?",
+    o:["eBPF","WASM","LLVM","RISC-V"],
+    a:2
+  },
+  {
+    q:"Using RISC-V enables:",
+    o:[
+      "Less flexibility",
+      "Hardware-agnostic execution",
+      "High licensing costs",
+      "Vendor lock-in"
+    ],
+    a:1
+  },
+
+  /* 🎉 Fun + Easy Questions */
+  {
+    q:"Supermodularity is about systems working:",
+    o:["Alone","Against each other","Better together","Without rules"],
+    a:2
+  },
+  {
+    q:"Rialo mainly focuses on:",
+    o:["Games","Memes","Deep integration","Centralization"],
+    a:2
+  },
+  {
+    q:"Which word best fits Rialo’s idea?",
+    o:["Isolation","Integration","Restriction","Randomness"],
+    a:1
+  }
+];
+
+let i=0,score=0;
+
+const $=id=>document.getElementById(id);
+
+function startQuiz(){
+  $("start").classList.remove("active");
+  $("quiz").classList.add("active");
+  $("total").textContent=DATA.length;
+  load();
+}
+
+function load(){
+  $("feedback").textContent="";
+  $("next").disabled=true;
+  $("options").innerHTML="";
+
+  const d=DATA[i];
+  $("qNo").textContent=i+1;
+  $("question").textContent=d.q;
+  $("bar").style.width=(i/DATA.length)*100+"%";
+
+  d.o.forEach((text,idx)=>{
+    const div=document.createElement("div");
+    div.className="option";
+    div.textContent=text;
+    div.onclick=()=>select(idx);
+    $("options").appendChild(div);
+  });
+}
+
+function select(idx){
+  const d=DATA[i];
+  document.querySelectorAll(".option").forEach((o,j)=>{
+    o.onclick=null;
+    if(j===d.a) o.classList.add("correct");
+    if(j===idx && idx!==d.a) o.classList.add("wrong");
+  });
+  if(idx===d.a){score++;$("feedback").textContent="Correct ✅"}
+  else{$("feedback").textContent="Wrong ❌"}
+  $("next").disabled=false;
+}
+
+function next(){
+  i++;
+  if(i<DATA.length) load();
+  else showResult();
+}
+
+function showResult(){
+  $("quiz").classList.remove("active");
+  $("result").classList.add("active");
+  const pct=Math.round(score/DATA.length*100);
+  $("score").textContent=pct+"%";
+  $("remark").textContent=
+    pct>=80?"Excellent understanding 🚀":
+    pct>=60?"Good job 👍":
+    "Keep learning 💡";
+}
+
+function restart(){
+  i=0;score=0;
+  $("result").classList.remove("active");
+  $("start").classList.add("active");
+}
+</script>
+
+</body>
+</html>
